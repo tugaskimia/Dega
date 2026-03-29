@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Chem: Daily Balance</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f7f8fa;
+            --bg-secondary: #ebedf0;
+            --fg: #1e2330;
+            --fg-muted: #5c6370;
+            --accent: #0d9488;
+            --accent-light: #14b8a6;
+            --card: #ffffff;
+            --border: #d8dde6;
+            --acid: #ef6461;
+            --neutral: #6b8f71;
+            --base: #4a90a4;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background-color: var(--bg);
+            color: var(--fg);
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        /* Background pattern */
+        .bg-pattern {
+            background-image: 
+                radial-gradient(circle at 20% 80%, rgba(13, 148, 136, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(74, 144, 164, 0.05) 0%, transparent 50%),
+                url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%230d9488' fill-opacity='0.03'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+
+        /* Floating molecules animation */
+        .molecule {
+            position: absolute;
+            opacity: 0.15;
+            animation: float 20s ease-in-out infinite;
+        }
+
+        .molecule:nth-child(odd) {
+            animation-duration: 25s;
+            animation-direction: reverse;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            25% { transform: translateY(-20px) rotate(5deg); }
+            50% { transform: translateY(0) rotate(0deg); }
+            75% { transform: translateY(20px) rotate(-5deg); }
+        }
+
+        /* pH Scale gradient */
+        .ph-gradient {
+            background: linear-gradient(to right, 
+                #d32f2f 0%, 
+                #e57373 10%,
+                #ffb74d 30%,
+                #fff176 50%,
+                #aed581 60%,
+                #4db6ac 75%,
+                #4a90a4 90%,
+                #1565c0 100%
+            );
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent);
+            border-radius: 4px;
+        }
+
+        /* Animations */
+        .fade-up {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+
+        .fade-up.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .stagger-1 { transition-delay: 0.1s; }
+        .stagger-2 { transition-delay: 0.2s; }
+        .stagger-3 { transition-delay: 0.3s; }
+        .stagger-4 { transition-delay: 0.4s; }
+
+        /* Button styles */
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+            padding: 12px 28px;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-light);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(13, 148, 136, 0.25);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        /* Card hover effect */
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.08);
+        }
+
+        /* Quiz option styles */
+        .quiz-option {
+            background: var(--card);
+            border: 2px solid var(--border);
+            padding: 16px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .quiz-option:hover {
+            border-color: var(--accent);
+            background: rgba(13, 148, 136, 0.05);
+        }
+
+        .quiz-option.selected {
+            border-color: var(--accent);
+            background: rgba(13, 148, 136, 0.1);
+        }
+
+        .quiz-option.correct {
+            border-color: var(--neutral);
+            background: rgba(107, 143, 113, 0.15);
+        }
+
+        .quiz-option.wrong {
+            border-color: var(--acid);
+            background: rgba(239, 100, 97, 0.15);
+        }
+
+        /* Input styles */
+        .input-field {
+            background: var(--bg);
+            border: 2px solid var(--border);
+            padding: 14px 18px;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.2s ease;
+            width: 100%;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.1);
+        }
+
+        /* Slider styles */
+        .ph-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 12px;
+            border-radius: 6px;
+            background: linear-gradient(to right, 
+                #d32f2f 0%, #e57373 10%, #ffb74d 30%, 
+                #fff176 50%, #aed581 60%, #4db6ac 75%, 
+                #4a90a4 90%, #1565c0 100%
+            );
+            outline: none;
+        }
+
+        .ph-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: white;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            border: 3px solid var(--fg);
+            transition: transform 0.2s ease;
+        }
+
+        .ph-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+        }
+
+        /* Navigation */
+        .nav-link {
+            position: relative;
+            color: var(--fg-muted);
+            transition: color 0.2s ease;
+        }
+
+        .nav-link:hover {
+            color: var(--fg);
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--accent);
+            transition: width 0.3s ease;
+        }
+
+        .nav-link:hover::after {
+            width: 100%;
+        }
+
+        /* Reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-pattern min-h-screen">
+    <!-- Floating molecules background -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
+        <svg class="molecule" style="top: 10%; left: 5%; width: 80px;" viewBox="0 0 100 100">
+            <circle cx="30" cy="50" r="15" fill="#0d9488"/>
+            <circle cx="70" cy="50" r="12" fill="#4a90a4"/>
+            <line x1="42" y1="50" x2="58" y2="50" stroke="#5c6370" stroke-width="4"/>
+        </svg>
+        <svg class="molecule" style="top: 30%; right: 10%; width: 60px;" viewBox="0 0 100 100">
+            <circle cx="50" cy="30" r="12" fill="#ef6461"/>
+            <circle cx="30" cy="70" r="10" fill="#6b8f71"/>
+            <circle cx="70" cy="70" r="10" fill="#6b8f71"/>
+            <line x1="50" y1="42" x2="35" y2="62" stroke="#5c6370" stroke-width="3"/>
+            <line x1="50" y1="42" x2="65" y2="62" stroke="#5c6370" stroke-width="3"/>
+        </svg>
+        <svg class="molecule" style="top: 60%; left: 8%; width: 70px;" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="18" fill="#4a90a4"/>
+            <circle cx="20" cy="50" r="8" fill="#0d9488"/>
+            <circle cx="80" cy="50" r="8" fill="#0d9488"/>
+            <line x1="34" y1="50" x2="26" y2="50" stroke="#5c6370" stroke-width="3"/>
+            <line x1="66" y1="50" x2="74" y2="50" stroke="#5c6370" stroke-width="3"/>
+        </svg>
+        <svg class="molecule" style="top: 80%; right: 15%; width: 50px;" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="14" fill="#6b8f71"/>
+            <circle cx="50" cy="20" r="10" fill="#0d9488"/>
+            <line x1="50" y1="36" x2="50" y2="28" stroke="#5c6370" stroke-width="3"/>
+        </svg>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 bg-white/80 backdrop-blur-md z-50 border-b border-gray-200/50">
+        <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+            <a href="#" class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-teal-500 to-teal-600 flex items-center justify-center">
+                    <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="3"/>
+                        <circle cx="12" cy="5" r="2"/>
+                        <circle cx="5" cy="19" r="2"/>
+                        <circle cx="19" cy="19" r="2"/>
+                        <line x1="12" y1="7" x2="12" y2="9"/>
+                        <line x1="7" y1="17" x2="10" y2="14"/>
+                        <line x1="17" y1="17" x2="14" y2="14"/>
+                    </svg>
+                </div>
+                <span class="font-bold text-lg text-gray-800">Simple Chem</span>
+            </a>
+            <div class="hidden md:flex items-center gap-8">
+                <a href="#materi" class="nav-link text-sm font-medium">Materi</a>
+                <a href="#simulasi" class="nav-link text-sm font-medium">Simulasi pH</a>
+                <a href="#kalkulator" class="nav-link text-sm font-medium">Kalkulator</a>
+                <a href="#kuis" class="nav-link text-sm font-medium">Kuis</a>
+            </div>
+            <button id="mobileMenuBtn" class="md:hidden p-2 rounded-lg hover:bg-gray-100" aria-label="Menu">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+            </button>
+        </div>
+        <!-- Mobile menu -->
+        <div id="mobileMenu" class="md:hidden hidden bg-white border-t border-gray-100 px-6 py-4">
+            <div class="flex flex-col gap-4">
+                <a href="#materi" class="text-gray-600 hover:text-gray-900 font-medium">Materi</a>
+                <a href="#simulasi" class="text-gray-600 hover:text-gray-900 font-medium">Simulasi pH</a>
+                <a href="#kalkulator" class="text-gray-600 hover:text-gray-900 font-medium">Kalkulator</a>
+                <a href="#kuis" class="text-gray-600 hover:text-gray-900 font-medium">Kuis</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="pt-32 pb-20 px-6">
+        <div class="max-w-6xl mx-auto">
+            <div class="flex flex-col lg:flex-row items-center gap-12">
+                <div class="flex-1 text-center lg:text-left">
+                    <p class="text-teal-600 font-semibold mb-4 tracking-wide fade-up">DEGGA NUR AVANDI</p>
+                    <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-800 leading-tight mb-6 fade-up stagger-1">
+                        Simple Chem:<br>
+                        <span class="text-teal-600">Daily Balance</span>
+                    </h1>
+                    <p class="text-lg text-gray-600 mb-8 max-w-xl fade-up stagger-2">
+                        Pahami konsep kimia asam-basa dan keseimbangan larutan melalui contoh nyata sehari-hari. 
+                        Interaktif, mudah dipahami, dan menyenangkan.
+                    </p>
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start fade-up stagger-3">
+                        <a href="#simulasi" class="btn-primary text-center">Mulai Simulasi</a>
+                        <a href="#materi" class="px-7 py-3 border-2 border-gray-300 rounded-lg font-semibold text-gray-700 hover:border-teal-500 hover:text-teal-600 transition-all text-center">
+                            Pelajari Materi
+                        </a>
+                    </div>
+                </div>
+                <div class="flex-1 fade-up stagger-4">
+                    <div class="relative">
+                        <div class="absolute inset-0 bg-gradient-to-br from-teal-200 to-cyan-200 rounded-3xl transform rotate-3 opacity-30"></div>
+                        <div class="relative bg-white rounded-3xl p-8 shadow-xl">
+                            <div class="flex items-center gap-3 mb-6">
+                                <div class="w-3 h-3 rounded-full bg-red-400"></div>
+                                <div class="w-3 h-3 rounded-full bg-yellow-400"></div>
+                                <div class="w-3 h-3 rounded-full bg-green-400"></div>
+                            </div>
+                            <div class="space-y-4">
+                                <div class="flex items-center gap-4 p-4 bg-gray-50 rounded-xl">
+                                    <div class="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center">
+                                        <span class="text-red-500 font-bold">H+</span>
+                                    </div>
+                                    <div>
+                                        <p class="font-semibold text-gray-800">Asam</p>
+                                        <p class="text-sm text-gray-500">pH kurang dari 7</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-4 p-4 bg-gray-50 rounded-xl">
+                                    <div class="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center">
+                                        <span class="text-green-600 font-bold text-sm">H2O</span>
+                                    </div>
+                                    <div>
+                                        <p class="font-semibold text-gray-800">Netral</p>
+                                        <p class="text-sm text-gray-500">pH sama dengan 7</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-4 p-4 bg-gray-50 rounded-xl">
+                                    <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center">
+                                        <span class="text-blue-500 font-bold">OH-</span>
+                                    </div>
+                                    <div>
+                                        <p class="font-semibold text-gray-800">Basa</p>
+                                        <p class="text-sm text-gray-500">pH lebih dari 7</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Materi Section -->
+    <section id="materi" class="py-20 px-6 bg-white/50">
+        <div class="max-w-6xl mx-auto">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl md:text-4xl font-bold text-gray-800 mb-4 fade-up">Kimia dalam Kehidupan Sehari-hari</h2>
+                <p class="text-gray-600 max-w-2xl mx-auto fade-up stagger-1">
+                    Konsep asam-basa hadir di mana-mana, dari dapur hingga produk kecantikan. 
+                    Mari pahami bersama!
+                </p>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Card 1 -->
+                <article class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 card-hover fade-up stagger-1">
+                    <div class="w-14 h-14 rounded-xl bg-red-50 flex items-center justify-center mb-5">
+                        <svg class="w-7 h-7 text-red-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707"/>
+                        </svg>
+                    </div>
+                    <h3 class="font-bold text-lg text-gray-800 mb-3">Lemon & Cuka</h3>
+                    <p class="text-gray-600 text-sm leading-relaxed mb-4">
+                        Mengandung asam sitrat dan asam asetat. Berguna untuk membersihkan kerak, 
+                        mengawetkan makanan, dan menambah rasa masakan.
+                    </p>
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="px-3 py-1 bg-red-100 text-red-600 rounded-full font-medium">pH 2-3</span>
+                        <span class="text-gray-400">Asam Kuat</span>
+                    </div>
+                </article>
+
+                <!-- Card 2 -->
+                <article class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 card-hover fade-up stagger-2">
+                    <div class="w-14 h-14 rounded-xl bg-blue-50 flex items-center justify-center mb-5">
+                        <svg class="w-7 h-7 text-blue-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
+                        </svg>
+                    </div>
+                    <h3 class="font-bold text-lg text-gray-800 mb-3">Sabun & Shampo</h3>
+                    <p class="text-gray-600 text-sm leading-relaxed mb-4">
+                        Produk pembersih biasanya bersifat basa ringan untuk mengangkat kotoran dan minyak. 
+                        pH seimbang penting untuk kesehatan kulit.
+                    </p>
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="px-3 py-1 bg-blue-100 text-blue-600 rounded-full font-medium">pH 8-10</span>
+                        <span class="text-gray-400">Basa Lemah</span>
+                    </div>
+                </article>
+
+                <!-- Card 3 -->
+                <article class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 card-hover fade-up stagger-3">
+                    <div class="w-14 h-14 rounded-xl bg-green-50 flex items-center justify-center mb-5">
+                        <svg class="w-7 h-7 text-green-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
+                        </svg>
+                    </div>
+                    <h3 class="font-bold text-lg text-gray-800 mb-3">Air Mineral</h3>
+                    <p class="text-gray-600 text-sm leading-relaxed mb-4">
+                        Air murni adalah larutan netral dengan pH 7. Keseimbangan ini penting 
+                        untuk fungsi tubuh yang optimal dan proses kimia dalam sel.
+                    </p>
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="px-3 py-1 bg-green-100 text-green-600 rounded-full font-medium">pH 7</span>
+                        <span class="text-gray-400">Netral</span>
+                    </div>
+                </article>
+
+                <!-- Card 4 -->
+                <article class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 card-hover fade-up stagger-1">
+                    <div class="w-14 h-14 rounded-xl bg-orange-50 flex items-center justify-center mb-5">
+                        <svg class="w-7 h-7 text-orange-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+                        </svg>
+                    </div>
+                    <h3 class="font-bold text-lg text-gray-800 mb-3">Soda & Minuman Ringan</h3>
+                    <p class="text-gray-600 text-sm leading-relaxed mb-4">
+                        Mengandung asam karbonat dan asam fosfat yang memberikan sensasi "kecut". 
+                        Konsumsi berlebih dapat mempengaruhi kesehatan gigi.
+                    </p>
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="px-3 py-1 bg-orange-100 text-orange-600 rounded-full font-medium">pH 2.5-4</span>
+                        <span class="text-gray-400">Asam</span>
+                    </div>
+                </article>
+
+                <!-- Card 5 -->
+                <article class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 card-hover fade-up stagger-2">
+                    <div class="w-14 h-14 rounded-xl bg-purple-50 flex items-center justify-center mb-5">
+                        <svg class="w-7 h-7 text-purple-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                        </svg>
+                    </div>
+                    <h3 class="font-bold text-lg text-gray-800 mb-3">Darah Manusia</h3>
+                    <p class="text-gray-600 text-sm leading-relaxed mb-4">
+                        Darah memiliki pH sekitar 7.35-7.45, sedikit basa. Tubuh memiliki 
+                        sistem buffer untuk menjaga keseimbangan pH ini.
+                    </p>
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="px-3 py-1 bg-purple-100 text-purple-600 rounded-full font-medium">pH 7.4</span>
+                        <span class="text-gray-400">Sedikit Basa</span>
+                    </div>
+                </article>
+
+                <!-- Card 6 -->
+                <article class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 card-hover fade-up stagger-3">
+                    <div class="w-14 h-14 rounded-xl bg-teal-50 flex items-center justify-center mb-5">
+                        <svg class="w-7 h-7 text-teal-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                        </svg>
+                    </div>
+                    <h3 class="font-bold text-lg text-gray-800 mb-3">Pembersih Rumah</h3>
+                    <p class="text-gray-600 text-sm leading-relaxed mb-4">
+                        Pemutih dan pembersih oven sangat basa (kaustik). Harus digunakan dengan 
+                        hati-hati dan tidak dicampur dengan pembersih asam.
+                    </p>
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="px-3 py-1 bg-teal-100 text-teal-600 rounded-full font-medium">pH 11-14</span>
+                        <span class="text-gray-400">Basa Kuat</span>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- Simulasi pH Section -->
+    <section id="simulasi" class="py-20 px-6">
+        <div class="max-w-6xl mx-auto">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl md:text-4xl font-bold text-gray-800 mb-4 fade-up">Simulasi Skala pH</h2>
+                <p class="text-gray-600 max-w-2xl mx-auto fade-up stagger-1">
+                    Geser slider untuk melihat bagaimana perubahan pH mempengaruhi karakteristik larutan
+                </p>
+            </div>
+
+            <div class="bg-white rounded-3xl p-8 md:p-12 shadow-lg border border-gray-100 fade-up stagger-2">
+                <div class="mb-8">
+                    <label for="phSlider" class="block text-sm font-medium text-gray-600 mb-4">Geser untuk mengubah pH:</label>
+                    <input type="range" id="phSlider" min="0" max="14" value="7" step="0.1" class="ph-slider" aria-label="Skala pH">
+                </div>
+
+                <div class="flex items-center justify-between mb-8">
+                    <span class="text-sm font-medium text-red-500">Asam (0)</span>
+                    <div id="phDisplay" class="text-4xl md:text-6xl font-bold text-teal-600 transition-all duration-300">7.0</div>
+                    <span class="text-sm font-medium text-blue-500">Basa (14)</span>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div class="bg-gray-50 rounded-2xl p-6">
+                        <h4 class="font-semibold text-gray-800 mb-4">Karakteristik:</h4>
+                        <div id="phDescription" class="space-y-3">
+                            <div class="flex items-center gap-3">
+                                <div id="phIndicator" class="w-4 h-4 rounded-full bg-green-500"></div>
+                                <span id="phCategory" class="font-medium">Netral</span>
+                            </div>
+                            <p id="phInfo" class="text-sm text-gray-600">
+                                Larutan netral memiliki konsentrasi ion H+ dan OH- yang seimbang.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-50 rounded-2xl p-6">
+                        <h4 class="font-semibold text-gray-800 mb-4">Contoh dalam Kehidupan:</h4>
+                        <ul id="phExamples" class="space-y-2 text-sm text-gray-600">
+                            <li class="flex items-center gap-2">
+                                <svg class="w-4 h-4 text-teal-500" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                </svg>
+                                Air murni
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <svg class="w-4 h-4 text-teal-500" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                </svg>
+                                Air susu
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <svg class="w-4 h-4 text-teal-500" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                </svg>
+                                Saliva manusia
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="mt-8 p-4 bg-teal-50 rounded-xl border border-teal-100">
+                    <p id="phTip" class="text-sm text-teal-700">
+                        <strong>Tips:</strong> Air minum ideal memiliki pH 6.5-8.5. pH terlalu rendah atau tinggi dapat mempengaruhi rasa dan keamanan.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Kalkulator Section -->
+    <section id="kalkulator" class="py-20 px-6 bg-white/50">
+        <div class="max-w-6xl mx-auto">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl md:text-4xl font-bold text-gray-800 mb-4 fade-up">Kalkulator pH</h2>
+                <p class="text-gray-600 max-w-2xl mx-auto fade-up stagger-1">
+                    Hitung pH dari konsentrasi ion H+ atau sebaliknya
+                </p>
+            </div>
+
+            <div class="grid lg:grid-cols-2 gap-8">
+                <!-- pH Calculator -->
+                <div class="bg-white rounded-2xl p-8 shadow-sm border border-gray-100 fade-up stagger-1">
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="w-10 h-10 rounded-lg bg-teal-100 flex items-center justify-center">
+                            <span class="text-teal-600 font-bold">H+</span>
+                        </div>
+                        <h3 class="font-bold text-lg text-gray-800">Hitung pH dari [H+]</h3>
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <label for="hConcentration" class="block text-sm font-medium text-gray-600 mb-2">
+                                Konsentrasi [H+] (mol/L):
+                            </label>
+                            <input type="number" id="hConcentration" class="input-field" placeholder="Contoh: 0.001" step="any" aria-label="Konsentrasi ion H+">
+                        </div>
+                        <button onclick="calculatePH()" class="btn-primary w-full">Hitung pH</button>
+                        <div id="phResult" class="p-4 bg-gray-50 rounded-xl hidden">
+                            <p class="text-sm text-gray-600">Hasil pH:</p>
+                            <p class="text-3xl font-bold text-teal-600" id="phValue">-</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Concentration Calculator -->
+                <div class="bg-white rounded-2xl p-8 shadow-sm border border-gray-100 fade-up stagger-2">
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
+                            <span class="text-blue-600 font-bold">pH</span>
+                        </div>
+                        <h3 class="font-bold text-lg text-gray-800">Hitung [H+] dari pH</h3>
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <label for="phInput" class="block text-sm font-medium text-gray-600 mb-2">
+                                Nilai pH:
+                            </label>
+                            <input type="number" id="phInput" class="input-field" placeholder="Contoh: 7" min="0" max="14" step="any" aria-label="Nilai pH">
+                        </div>
+                        <button onclick="calculateH()" class="btn-primary w-full">Hitung [H+]</button>
+                        <div id="hResult" class="p-4 bg-gray-50 rounded-xl hidden">
+                            <p class="text-sm text-gray-600">Konsentrasi [H+]:</p>
+                            <p class="text-3xl font-bold text-blue-600" id="hValue">-</p>
+                            <p class="text-xs text-gray-500 mt-1" id="hScientific">-</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Formula Reference -->
+            <div class="mt-8 bg-white rounded-2xl p-6 md:p-8 shadow-sm border border-gray-100 fade-up stagger-3">
+                <h3 class="font-bold text-lg text-gray-800 mb-4">Rumus yang Digunakan</h3>
+                <div class="grid md:grid-cols-3 gap-6 text-center">
+                    <div class="p-4 bg-gray-50 rounded-xl">
+                        <p class="text-2xl font-mono font-bold text-gray-800 mb-2">pH = -log[H+]</p>
+                        <p class="text-sm text-gray-600">Menghitung pH dari konsentrasi ion H+</p>
+                    </div>
+                    <div class="p-4 bg-gray-50 rounded-xl">
+                        <p class="text-2xl font-mono font-bold text-gray-800 mb-2">[H+] = 10<sup>-pH</sup></p>
+                        <p class="text-sm text-gray-600">Menghitung konsentrasi dari nilai pH</p>
+                    </div>
+                    <div class="p-4 bg-gray-50 rounded-xl">
+                        <p class="text-2xl font-mono font-bold text-gray-800 mb-2">pH + pOH = 14</p>
+                        <p class="text-sm text-gray-600">Hubungan pH dan pOH dalam air</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Kuis Section -->
+    <section id="kuis" class="py-20 px-6">
+        <div class="max-w-6xl mx-auto">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl md:text-4xl font-bold text-gray-800 mb-4 fade-up">Uji Pengetahuanmu</h2>
+                <p class="text-gray-600 max-w-2xl mx-auto fade-up stagger-1">
+                    Jawab pertanyaan berikut untuk menguji pemahaman tentang asam-basa
+                </p>
+            </div>
+
+            <div class="bg-white rounded-3xl p-8 md:p-12 shadow-lg border border-gray-100 fade-up stagger-2">
+                <!-- Quiz Progress -->
+                <div class="flex items-center justify-between mb-8">
+                    <span class="text-sm font-medium text-gray-500">Pertanyaan <span id="currentQuestion">1</span> dari <span id="totalQuestions">5</span></span>
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm font-medium text-gray-500">Skor:</span>
+                        <span id="score" class="text-lg font-bold text-teal-600">0</span>
+                    </div>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="w-full h-2 bg-gray-100 rounded-full mb-8 overflow-hidden">
+                    <div id="progressBar" class="h-full bg-teal-500 rounded-full transition-all duration-500" style="width: 20%"></div>
+                </div>
+
+                <!-- Question -->
+                <div id="questionContainer">
+                    <h3 id="questionText" class="text-xl md:text-2xl font-bold text-gray-800 mb-6">
+                        Apa nilai pH dari air murni pada suhu kamar?
+                    </h3>
+
+                    <div id="optionsContainer" class="grid gap-4">
+                        <!-- Options will be rendered here -->
+                    </div>
+
+                    <div id="feedback" class="mt-6 p-4 rounded-xl hidden">
+                        <p id="feedbackText" class="font-medium"></p>
+                    </div>
+                </div>
+
+                <!-- Navigation -->
+                <div class="flex justify-between mt-8">
+                    <button id="prevBtn" onclick="prevQuestion()" class="px-6 py-3 border-2 border-gray-300 rounded-lg font-semibold text-gray-600 hover:border-teal-500 hover:text-teal-600 transition-all disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        Sebelumnya
+                    </button>
+                    <button id="nextBtn" onclick="nextQuestion()" class="btn-primary disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        Selanjutnya
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quiz Complete -->
+            <div id="quizComplete" class="bg-white rounded-3xl p-8 md:p-12 shadow-lg border border-gray-100 text-center hidden">
+                <div class="w-20 h-20 rounded-full bg-teal-100 flex items-center justify-center mx-auto mb-6">
+                    <svg class="w-10 h-10 text-teal-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <h3 class="text-2xl font-bold text-gray-800 mb-2">Kuis Selesai!</h3>
+                <p class="text-gray-600 mb-4">Skor akhir kamu:</p>
+                <p class="text-5xl font-bold text-teal-600 mb-6"><span id="finalScore">0</span>/5</p>
+                <p id="scoreMessage" class="text-gray-600 mb-8"></p>
+                <button onclick="resetQuiz()" class="btn-primary">Ulangi Kuis</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="py-12 px-6 bg-gray-800 text-white">
+        <div class="max-w-6xl mx-auto">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-teal-500 flex items-center justify-center">
+                        <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="3"/>
+                            <circle cx="12" cy="5" r="2"/>
+                            <circle cx="5" cy="19" r="2"/>
+                            <circle cx="19" cy="19" r="2"/>
+                            <line x1="12" y1="7" x2="12" y2="9"/>
+                            <line x1="7" y1="17" x2="10" y2="14"/>
+                            <line x1="17" y1="17" x2="14" y2="14"/>
+                        </svg>
+                    </div>
+                    <span class="font-bold">Simple Chem: Daily Balance</span>
+                </div>
+                <p class="text-gray-400 text-sm">Dibuat oleh Degga Nur Avandi</p>
+                <p class="text-gray-500 text-xs">2024 - Pembelajaran Kimia Interaktif</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Initialize variables first
+        const quizData = [
+            {
+                question: "Apa nilai pH dari air murni pada suhu kamar?",
+                options: ["0", "7", "14", "5"],
+                correct: 1,
+                explanation: "Air murni memiliki pH netral yaitu 7, karena konsentrasi ion H+ dan OH- seimbang."
+            },
+            {
+                question: "Larutan dengan pH 2 termasuk dalam kategori apa?",
+                options: ["Basa kuat", "Netral", "Asam kuat", "Basa lemah"],
+                correct: 2,
+                explanation: "Larutan dengan pH 2 bersifat asam kuat, karena semakin rendah pH semakin asam larutan."
+            },
+            {
+                question: "Mengapa sabun terasa licin saat digunakan?",
+                options: ["Karena bersifat asam", "Karena mengandung minyak", "Karena bersifat basa", "Karena mengandung alkohol"],
+                correct: 2,
+                explanation: "Sabun bersifat basa (pH 8-10), dan sifat licin ini adalah karakteristik larutan basa."
+            },
+            {
+                question: "Apa yang terjadi jika mencampur pembersih asam dan pembersih basa?",
+                options: ["Hasilnya lebih efektif", "Dapat menghasilkan gas berbahaya", "Tidak terjadi apa-apa", "Menjadi netral dan aman"],
+                correct: 1,
+                explanation: "Mencampur pembersih asam dan basa dapat menghasilkan reaksi kimia yang melepaskan gas berbahaya."
+            },
+            {
+                question: "Jika konsentrasi [H+] = 0.001 M, berapa nilai pH larutan tersebut?",
+                options: ["1", "2", "3", "4"],
+                correct: 2,
+                explanation: "pH = -log(0.001) = -log(10^-3) = 3. Semakin tinggi konsentrasi H+, semakin rendah pH."
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let selectedAnswer = null;
+
+        const pHData = {
+            acid: {
+                strong: {
+                    category: "Asam Sangat Kuat",
+                    color: "#d32f2f",
+                    examples: ["Asam klorida (HCl)", "Asam sulfat (H2SO4)", "Asam nitrat (HNO3)"],
+                    info: "Asam kuat terdisosiasi sempurna dalam air. Sangat korosif dan berbahaya.",
+                    tip: "Selalu gunakan pelindung saat menangani asam kuat. Jangan sekali-kali mencicipi!"
+                },
+                medium: {
+                    category: "Asam Kuat",
+                    color: "#e57373",
+                    examples: ["Jus lemon", "Cuka", "Minuman bersoda"],
+                    info: "Larutan asam memiliki konsentrasi ion H+ lebih tinggi dari OH-.",
+                    tip: "Asam dalam makanan dapat membantu pencernaan, tapi konsumsi berlebih dapat merusak enamel gigi."
+                },
+                weak: {
+                    category: "Asam Lemah",
+                    color: "#ffb74d",
+                    examples: ["Kopi", "Teh", "Anggur", "Pisang"],
+                    info: "Asam lemah hanya terdisosiasi sebagian dalam larutan.",
+                    tip: "Asam lemah umum ditemukan dalam makanan sehari-hari dan umumnya aman dikonsumsi."
+                }
+            },
+            neutral: {
+                category: "Netral",
+                color: "#4db6ac",
+                examples: ["Air murni", "Air susu", "Saliva manusia"],
+                info: "Larutan netral memiliki konsentrasi ion H+ dan OH- yang seimbang.",
+                tip: "Air minum ideal memiliki pH 6.5-8.5. pH terlalu rendah atau tinggi dapat mempengaruhi rasa dan keamanan."
+            },
+            base: {
+                weak: {
+                    category: "Basa Lemah",
+                    color: "#aed581",
+                    examples: ["Air sabun", "Baking soda", "Putih telur"],
+                    info: "Basa lemah memiliki konsentrasi OH- sedikit lebih tinggi dari H+.",
+                    tip: "Baking soda (natrium bikarbonat) adalah basa lemah yang aman digunakan untuk memasak dan membersihkan."
+                },
+                medium: {
+                    category: "Basa Kuat",
+                    color: "#4a90a4",
+                    examples: ["Sabun", "Shampo", "Pasta gigi"],
+                    info: "Larutan basa memiliki konsentrasi ion OH- lebih tinggi dari H+.",
+                    tip: "Produk perawatan tubuh diformulasi dengan pH seimbang agar aman untuk kulit."
+                },
+                strong: {
+                    category: "Basa Sangat Kuat",
+                    color: "#1565c0",
+                    examples: ["Pemutih pakaian", "Pembersih oven", "Larutan soda api"],
+                    info: "Basa kuat sangat korosif dan dapat menyebabkan luka bakar kimia.",
+                    tip: "Selalu gunakan sarung tangan dan ventilasi yang baik saat menggunakan pembersih basa kuat."
+                }
+            }
+        };
+
+        // DOM elements - ensure they exist before using
+        const phSlider = document.getElementById('phSlider');
+        const phDisplay = document.getElementById('phDisplay');
+        const phCategory = document.getElementById('phCategory');
+        const phIndicator = document.getElementById('phIndicator');
+        const phInfo = document.getElementById('phInfo');
+        const phExamples = document.getElementById('phExamples');
+        const phTip = document.getElementById('phTip');
+
+        // pH Slider functionality
+        function updatePHDisplay(value) {
+            const ph = parseFloat(value);
+            phDisplay.textContent = ph.toFixed(1);
+
+            let data;
+            if (ph < 3) {
+                data = pHData.acid.strong;
+            } else if (ph < 5) {
+                data = pHData.acid.medium;
+            } else if (ph < 6.5) {
+                data = pHData.acid.weak;
+            } else if (ph <= 7.5) {
+                data = pHData.neutral;
+            } else if (ph < 9) {
+                data = pHData.base.weak;
+            } else if (ph < 11) {
+                data = pHData.base.medium;
+            } else {
+                data = pHData.base.strong;
+            }
+
+            phCategory.textContent = data.category;
+            phIndicator.style.backgroundColor = data.color;
+            phInfo.textContent = data.info;
+            phTip.innerHTML = `<strong>Tips:</strong> ${data.tip}`;
+
+            // Update examples
+            phExamples.innerHTML = data.examples.map(example => `
+                <li class="flex items-center gap-2">
+                    <svg class="w-4 h-4 text-teal-500" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                    </svg>
+                    ${example}
+                </li>
+            `).join('');
+        }
+
+        // Calculator functions
+        function calculatePH() {
+            const hConc = parseFloat(document.getElementById('hConcentration').value);
+            const resultDiv = document.getElementById('phResult');
+            const phValue = document.getElementById('phValue');
+
+            if (isNaN(hConc) || hConc <= 0) {
+                alert('Masukkan nilai konsentrasi yang valid (lebih dari 0)');
+                return;
+            }
+
+            const ph = -Math.log10(hConc);
+            phValue.textContent = ph.toFixed(2);
+            resultDiv.classList.remove('hidden');
+        }
+
+        function calculateH() {
+            const ph = parseFloat(document.getElementById('phInput').value);
+            const resultDiv = document.getElementById('hResult');
+            const hValue = document.getElementById('hValue');
+            const hScientific = document.getElementById('hScientific');
+
+            if (isNaN(ph) || ph < 0 || ph > 14) {
+                alert('Masukkan nilai pH yang valid (0-14)');
+                return;
+            }
+
+            const hConc = Math.pow(10, -ph);
+            hValue.textContent = hConc.toExponential(4);
+            hScientific.textContent = `Nilai desimal: ${hConc}`;
+            resultDiv.classList.remove('hidden');
+        }
+
+        // Quiz functions
+        function renderQuestion() {
+            const question = quizData[currentQuestionIndex];
+            document.getElementById('questionText').textContent = question.question;
+            document.getElementById('currentQuestion').textContent = currentQuestionIndex + 1;
+            document.getElementById('progressBar').style.width = `${((currentQuestionIndex + 1) / quizData.length) * 100}%`;
+
+            const optionsContainer = document.getElementById('optionsContainer');
+            optionsContainer.innerHTML = question.options.map((option, index) => `
+                <button class="quiz-option text-left" onclick="selectAnswer(${index})" data-index="${index}">
+                    <span class="font-medium text-gray-800">${String.fromCharCode(65 + index)}.</span> ${option}
+                </button>
+            `).join('');
+
+            // Reset states
+            selectedAnswer = null;
+            document.getElementById('feedback').classList.add('hidden');
+            document.getElementById('nextBtn').disabled = true;
+            document.getElementById('prevBtn').disabled = currentQuestionIndex === 0;
+
+            // Restore previous selection if exists
+            if (question.selected !== undefined) {
+                selectAnswer(question.selected);
+            }
+        }
+
+        function selectAnswer(index) {
+            const question = quizData[currentQuestionIndex];
+            question.selected = index;
+            selectedAnswer = index;
+
+            // Update UI
+            const options = document.querySelectorAll('.quiz-option');
+            options.forEach((opt, i) => {
+                opt.classList.remove('selected', 'correct', 'wrong');
+                if (i === index) {
+                    opt.classList.add('selected');
+                }
+            });
+
+            // Show feedback
+            const feedback = document.getElementById('feedback');
+            const feedbackText = document.getElementById('feedbackText');
+
+            if (index === question.correct) {
+                options[index].classList.remove('selected');
+                options[index].classList.add('correct');
+                feedback.classList.remove('hidden', 'bg-red-50', 'text-red-700');
+                feedback.classList.add('bg-green-50', 'text-green-700');
+                feedbackText.textContent = `Benar! ${question.explanation}`;
+                if (!question.scored) {
+                    score++;
+                    question.scored = true;
+                    document.getElementById('score').textContent = score;
+                }
+            } else {
+                options[index].classList.remove('selected');
+                options[index].classList.add('wrong');
+                options[question.correct].classList.add('correct');
+                feedback.classList.remove('hidden', 'bg-green-50', 'text-green-700');
+                feedback.classList.add('bg-red-50', 'text-red-700');
+                feedbackText.textContent = `Salah. ${question.explanation}`;
+            }
+
+            document.getElementById('nextBtn').disabled = false;
+        }
+
+        function nextQuestion() {
+            if (currentQuestionIndex < quizData.length - 1) {
+                currentQuestionIndex++;
+                renderQuestion();
+            } else {
+                showQuizComplete();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                renderQuestion();
+            }
+        }
+
+        function showQuizComplete() {
+            document.getElementById('questionContainer').classList.add('hidden');
+            document.getElementById('quizComplete').classList.remove('hidden');
+            document.getElementById('finalScore').textContent = score;
+
+            const percentage = (score / quizData.length) * 100;
+            let message = '';
+            if (percentage === 100) {
+                message = 'Sempurna! Kamu menguasai konsep asam-basa dengan baik.';
+            } else if (percentage >= 80) {
+                message = 'Bagus sekali! Pemahaman kamu sudah sangat baik.';
+            } else if (percentage >= 60) {
+                message = 'Cukup baik! Terus belajar untuk meningkatkan pemahamanmu.';
+            } else {
+                message = 'Jangan menyerah! Coba pelajari materi lagi dan ulangi kuis.';
+            }
+            document.getElementById('scoreMessage').textContent = message;
+        }
+
+        function resetQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            selectedAnswer = null;
+            quizData.forEach(q => {
+                delete q.selected;
+                delete q.scored;
+            });
+            document.getElementById('score').textContent = '0';
+            document.getElementById('questionContainer').classList.remove('hidden');
+            document.getElementById('quizComplete').classList.add('hidden');
+            renderQuestion();
+        }
+
+        // Scroll animations
+        function initScrollAnimations() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                    }
+                });
+            }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+            document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+        }
+
+        // Mobile menu
+        function initMobileMenu() {
+            const menuBtn = document.getElementById('mobileMenuBtn');
+            const menu = document.getElementById('mobileMenu');
+
+            if (menuBtn && menu) {
+                menuBtn.addEventListener('click', () => {
+                    menu.classList.toggle('hidden');
+                });
+
+                // Close menu when clicking links
+                menu.querySelectorAll('a').forEach(link => {
+                    link.addEventListener('click', () => {
+                        menu.classList.add('hidden');
+                    });
+                });
+            }
+        }
+
+        // Initialize everything after DOM is ready
+        document.addEventListener('DOMContentLoaded', () => {
+            initScrollAnimations();
+            initMobileMenu();
+            renderQuestion();
+
+            // pH slider event
+            if (phSlider) {
+                phSlider.addEventListener('input', (e) => updatePHDisplay(e.target.value));
+                updatePHDisplay(phSlider.value);
+            }
+        });
+    </script>
+</body>
+</html>
